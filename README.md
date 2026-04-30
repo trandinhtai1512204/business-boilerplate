@@ -107,3 +107,16 @@ Project này dùng làm **boilerplate** cho các hệ thống admin nội bộ:
 * CRM
 * CMS
 * Internal tools
+# 🚀 Business Boilerplate
+
+![banner](https://capsule-render.vercel.app/api?type=waving&color=0:667eea,100:764ba2&height=200&section=header&text=Business%20Boilerplate&fontSize=40&fontColor=fff)
+
+![Next.js](https://img.shields.io/badge/Next.js-14-black)
+![NestJS](https://img.shields.io/badge/NestJS-red)
+![TypeScript](https://img.shields.io/badge/TypeScript-blue)
+
+---
+
+## 📸 Preview
+
+![dashboard](./docs/dashboard.png)
