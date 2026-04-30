@@ -1,0 +1,154 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── ENUMS ──────────────────────────────────────────
+enum UserRole {
+  admin
+  manager
+  member
+}
+
+enum OrgPlan {
+  free
+  pro
+  enterprise
+}
+
+enum WorkflowStatus {
+  draft
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+enum NotificationType {
+  workflow_submitted
+  workflow_approved
+  workflow_rejected
+  user_invited
+  system
+}
+
+// ── MODELS ─────────────────────────────────────────
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  plan      OrgPlan  @default(free)
+  logoUrl   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users             User[]
+  workflowRequests  WorkflowRequest[]
+  auditLogs         AuditLog[]
+
+  @@map("organizations")
+}
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  password       String
+  name           String?
+  avatar         String?
+  role           UserRole  @default(member)
+  isVerified     Boolean   @default(false)
+  verifyToken    String?
+  verifyTokenExp DateTime?
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  requestsCreated  WorkflowRequest[] @relation("requester")
+  requestsApproved WorkflowRequest[] @relation("approver")
+  notifications    Notification[]
+  auditLogs        AuditLog[]
+
+  @@index([organizationId])
+  @@map("users")
+}
+
+model WorkflowRequest {
+  id          String         @id @default(cuid())
+  title       String
+  type        String         // leave_request, expense, purchase, etc.
+  status      WorkflowStatus @default(draft)
+  data        Json           // flexible data per request type
+  notes       String?
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  requesterId String
+  requester   User   @relation("requester", fields: [requesterId], references: [id])
+
+  approverId String?
+  approver   User?   @relation("approver", fields: [approverId], references: [id])
+
+  approvedAt  DateTime?
+  rejectedAt  DateTime?
+  rejectedReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([requesterId])
+  @@index([approverId])
+  @@index([status])
+  @@map("workflow_requests")
+}
+
+model Notification {
+  id      String           @id @default(cuid())
+  type    NotificationType
+  title   String
+  message String
+  read    Boolean          @default(false)
+  data    Json?            // extra context (e.g. workflowRequestId)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([read])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String  @id @default(cuid())
+  action     String  // CREATE, UPDATE, DELETE, LOGIN, etc.
+  tableName  String?
+  recordId   String?
+  oldData    Json?
+  newData    Json?
+  ipAddress  String?
+  userAgent  String?
+
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
